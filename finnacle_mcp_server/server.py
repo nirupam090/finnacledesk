@@ -69,9 +69,8 @@ def get_my_expense_claims(ctx: Context) -> str:
     Input: none. Pass an empty object. The desk supplies who is asking; never pass an employee ID.
     Returns: a JSON list of that employee's claims, newest expense_date first (an empty list if
     there are none). Each claim has claim_id (for example EXP-0033), employee_id, expense_date
-    (YYYY-MM-DD), vendor, category, amount (in rupees, as a number without currency sign), status
-    (for example pending or approved), decided_by (empty string if undecided), and submitted_on
-    (YYYY-MM-DD).
+    (YYYY-MM-DD), vendor, category, amount (in rupees), status (for example pending or approved),
+    decided_by, and submitted_on (YYYY-MM-DD).
     """
     asker_id = asker_id_from(ctx)
     logger.info("get_my_expense_claims called by %s", asker_id)
@@ -81,11 +80,7 @@ def get_my_expense_claims(ctx: Context) -> str:
 
     with open(CLAIMS_FILE, encoding="utf-8", newline="") as f:
         claims = [
-            {
-                **row,
-                "amount": int(row["amount"]) if row["amount"].isdigit() else float(row["amount"]),
-                "decided_by": row["decided_by"] or "",
-            }
+            {**row, "amount": float(row["amount"])}
             for row in csv.DictReader(f)
             if row["employee_id"] == asker_id
         ]
