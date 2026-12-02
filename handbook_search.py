@@ -1,6 +1,6 @@
 """The handbook search (Module 2), shared by the desk and, from Module 3, the MCP server.
 
-Given: open_collection() and embed_question(). Yours to fill: search() and found_rule_ids().
+Given: open_collection(), embed_question(), search() and found_rule_ids() (your Module 2 work). Nothing to fill here in Module 3a.
 Nothing here is traced: handler.py traces the search as one step of the message's trace.
 """
 
@@ -69,18 +69,15 @@ def search(question: str) -> List[dict]:
     """
     collection = open_collection()
     results = collection.query(query_embeddings=[embed_question(question)], n_results=TOP_K)
-    metadatas = (results.get("metadatas") or [[]])[0]
-    distances = (results.get("distances") or [[]])[0]
-    passages = [
-        {
+    passages = []
+    for metadata, distance in zip(results["metadatas"][0], results["distances"][0]):
+        passages.append({
             "rule_id": metadata["rule_id"],
             "title": metadata["title"],
             "text": metadata["text"],
             "source": metadata["source"],
             "score": max(0.0, min(1.0, 1.0 - distance)),
-        }
-        for metadata, distance in zip(metadatas, distances)
-    ]
+        })
     passages.sort(key=lambda p: p["score"], reverse=True)
     return passages
 
