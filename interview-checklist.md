@@ -36,10 +36,10 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
 1.
-2.
+2. In `handbook_search.py`, `found_rule_ids()` runs in plain Python (no AI call) and filters the reply's rule IDs against the `set` of IDs actually returned by `search()`. When I asked `"What is my meal limit?"`, it cited `FIN-001` (match `0.72`, `"Found in the handbook"`, `750` tokens) while ignoring unretrieved IDs like `HR-017`; when I asked `"What does rule FIN-099 say?"`, it showed no sources (`"Not covered by the handbook"`).
 3.
 4. In `gemini_client.py`, `_generate_with_retry()` tries the Gemini call up to 3 attempts using tenacity exponential backoff (1s then 2s wait) before raising `GeminiAPIError`. The given `handler.py` catches `GeminiAPIError` and returns a friendly apology instead of crashing. In the Wi-Fi-off done check, it retried 3 times over 3.4s and showed `"I apologize, but I'm having trouble connecting right now. Please try again in a moment."`
 5.
-6.
+6. In Module 2 (`build_index.py` and `handbook_search.py`), the 12 handbook rules are embedded as vectors in ChromaDB (`chroma_data`) and compared by cosine similarity (`score = 1.0 - distance`), keeping the top `k = 5` passages so queries match by meaning (e.g., `"Can I claim a client dinner?"` matched `FIN-007` at `0.76`). `found_rule_ids()` uses a Python `set` of retrieved IDs so each citation check is an O(1) membership lookup.
 7. Every `call_gemini()` call is decorated with `@traceable` and reads real `prompt_token_count`, `candidates_token_count`, and `total_token_count` from `response.usage_metadata` rather than estimating. In my browser done checks, `"What is FinnacleDesk?"` used 82 tokens in 1.2s (and `"hello"` used 61 tokens in 0.6s; `ask.py` reported 44 input + 38 output = 82 tokens in 2.27s).
 8.
