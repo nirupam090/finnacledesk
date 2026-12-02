@@ -28,6 +28,16 @@ class GeminiAPIError(Exception):
     """Raised when Gemini still fails after the retries. handler.py turns it into a friendly reply."""
 
 
+@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=1, max=4), reraise=True)
+def _generate_with_retry(client: genai.Client, message_text: str, system_instruction: str):
+    """Call Gemini with up to 3 attempts and exponential backoff (1s, 2s)."""
+    return client.models.generate_content(
+        model=MODEL_NAME,
+        contents=message_text,
+        config=types.GenerateContentConfig(system_instruction=system_instruction),
+    )
+
+
 # Given: LangSmith records each call as an AI step, with its model, tokens and cost.
 # It reads the token counts from the "usage_metadata" in the dict you return.
 @traceable(run_type="llm", name="gemini_call",
@@ -49,4 +59,20 @@ def call_gemini(message_text: str, system_instruction: str) -> dict:
       usage_metadata (prompt_token_count, candidates_token_count, total_token_count);
     - duration: the seconds the call took, including any retries.
     """
-    raise NotImplementedError("Module 1: fill in call_gemini()")
+    start_time = time.monotonic()
+    client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+    try:
+        response = _generate_with_retry(client, message_text, system_instruction)
+    except Exception as e:
+        raise GeminiAPIError("Failed to reach Gemini after 3 attempts") from e
+
+    usage = response.usage_metadata
+    return {
+        "reply": response.text or "",
+        "usage_metadata": {
+            "input_tokens": usage.prompt_token_count or 0,
+            "output_tokens": usage.candidates_token_count or 0,
+            "total_tokens": usage.total_token_count or 0,
+        },
+        "duration": time.monotonic() - start_time,
+    }
