@@ -38,8 +38,8 @@ For each question, write two or three sentences in your own words, with one real
 1.
 2.
 3.
-4.
+4. In `gemini_client.py`, `_generate_with_retry()` tries the Gemini call up to 3 attempts using tenacity exponential backoff (1s then 2s wait) before raising `GeminiAPIError`. The given `handler.py` catches `GeminiAPIError` and returns a friendly apology instead of crashing. In the Wi-Fi-off done check, it retried 3 times over 3.4s and showed `"I apologize, but I'm having trouble connecting right now. Please try again in a moment."`
 5.
 6.
-7.
+7. Every `call_gemini()` call is decorated with `@traceable` and reads real `prompt_token_count`, `candidates_token_count`, and `total_token_count` from `response.usage_metadata` rather than estimating. In my browser done checks, `"What is FinnacleDesk?"` used 82 tokens in 1.2s (and `"hello"` used 61 tokens in 0.6s; `ask.py` reported 44 input + 38 output = 82 tokens in 2.27s).
 8.
